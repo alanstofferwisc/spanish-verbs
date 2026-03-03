@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spanish Verb Conjugation Quiz</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: #1a1a2e;
+    color: #eee;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem;
+  }
+
+  h1 {
+    font-size: 1.6rem;
+    margin-bottom: 0.25rem;
+    color: #e2e2e2;
+  }
+
+  .subtitle {
+    color: #888;
+    font-size: 0.85rem;
+    margin-bottom: 1.5rem;
+  }
+
+  /* Settings bar */
+  .settings {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .settings select {
+    background: #16213e;
+    color: #ccc;
+    border: 1px solid #333;
+    border-radius: 6px;
+    padding: 0.4rem 0.6rem;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+
+  .settings select:focus { outline: none; border-color: #e94560; }
+
+  /* Score */
+  .scoreboard {
+    display: flex;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+    font-size: 0.9rem;
+  }
+
+  .score-item { display: flex; align-items: center; gap: 0.35rem; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot.correct { background: #4ecca3; }
+  .dot.wrong { background: #e94560; }
+  .dot.streak { background: #f5a623; }
+
+  /* Card */
+  .card-container {
+    perspective: 800px;
+    width: 100%;
+    max-width: 420px;
+    height: 260px;
+    margin-bottom: 1.5rem;
+  }
+
+  .card {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.5s ease;
+    cursor: pointer;
+  }
+
+  .card.flipped { transform: rotateX(180deg); }
+
+  .card-face {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+
+  .card-front {
+    background: linear-gradient(135deg, #16213e 0%, #1a1a40 100%);
+    border: 1px solid #333;
+  }
+
+  .card-back {
+    background: linear-gradient(135deg, #0f3460 0%, #16213e 100%);
+    border: 1px solid #4ecca3;
+    transform: rotateX(180deg);
+  }
+
+  .verb-infinitive {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #e94560;
+    margin-bottom: 0.5rem;
+  }
+
+  .verb-english {
+    font-size: 0.9rem;
+    color: #888;
+    margin-bottom: 1rem;
+  }
+
+  .prompt-tense {
+    font-size: 0.85rem;
+    color: #4ecca3;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.25rem;
+  }
+
+  .prompt-pronoun {
+    font-size: 1.4rem;
+    color: #ccc;
+  }
+
+  .answer-display {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #4ecca3;
+    margin-bottom: 0.35rem;
+  }
+
+  .answer-full {
+    font-size: 0.85rem;
+    color: #888;
+  }
+
+  .result-icon {
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  /* Input area */
+  .input-area {
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .input-row {
+    display: flex;
+    width: 100%;
+    gap: 0.5rem;
+  }
+
+  .input-row input {
+    flex: 1;
+    background: #16213e;
+    border: 2px solid #333;
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    font-size: 1.1rem;
+    color: #eee;
+    transition: border-color 0.2s;
+  }
+
+  .input-row input:focus { outline: none; border-color: #e94560; }
+  .input-row input.correct-input { border-color: #4ecca3; background: #16213e; }
+  .input-row input.wrong-input { border-color: #e94560; background: #2a1525; }
+
+  .input-row button, .next-btn {
+    background: #e94560;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 0.75rem 1.25rem;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .input-row button:hover, .next-btn:hover { background: #c73652; }
+
+  .next-btn {
+    width: 100%;
+    max-width: 420px;
+    padding: 0.85rem;
+    font-size: 1.05rem;
+  }
+
+  .hint {
+    font-size: 0.8rem;
+    color: #555;
+  }
+
+  .special-chars {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .special-chars button {
+    background: #16213e;
+    border: 1px solid #333;
+    color: #ccc;
+    border-radius: 6px;
+    padding: 0.35rem 0.65rem;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .special-chars button:hover { background: #0f3460; }
+
+  .progress-bar {
+    width: 100%;
+    max-width: 420px;
+    height: 4px;
+    background: #16213e;
+    border-radius: 2px;
+    margin-top: 1.5rem;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #e94560, #4ecca3);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+</style>
+</head>
+<body>
+
+<h1>Spanish Verb Conjugation</h1>
+<p class="subtitle">Type the correct conjugation and press Enter</p>
+
+<div class="settings">
+  <select id="tenseFilter">
+    <option value="all">All Tenses</option>
+    <option value="presente">Presente</option>
+    <option value="pretérito">Pret&eacute;rito</option>
+    <option value="imperfecto">Imperfecto</option>
+    <option value="futuro">Futuro</option>
+    <option value="condicional">Condicional</option>
+    <option value="subjuntivo">Subjuntivo Presente</option>
+  </select>
+  <select id="verbFilter">
+    <option value="all">All Verbs</option>
+  </select>
+</div>
+
+<div class="scoreboard">
+  <div class="score-item"><span class="dot correct"></span><span id="correctCount">0</span></div>
+  <div class="score-item"><span class="dot wrong"></span><span id="wrongCount">0</span></div>
+  <div class="score-item"><span class="dot streak"></span><span id="streakCount">0</span> streak</div>
+</div>
+
+<div class="card-container">
+  <div class="card" id="card">
+    <div class="card-face card-front" id="cardFront">
+      <div class="verb-infinitive" id="verbInf"></div>
+      <div class="verb-english" id="verbEng"></div>
+      <div class="prompt-tense" id="tenseName"></div>
+      <div class="prompt-pronoun" id="pronounName"></div>
+    </div>
+    <div class="card-face card-back" id="cardBack">
+      <div class="result-icon" id="resultIcon"></div>
+      <div class="answer-display" id="answerDisplay"></div>
+      <div class="answer-full" id="answerFull"></div>
+    </div>
+  </div>
+</div>
+
+<div class="input-area" id="inputArea">
+  <div class="special-chars">
+    <button type="button" onclick="insertChar('á')">á</button>
+    <button type="button" onclick="insertChar('é')">é</button>
+    <button type="button" onclick="insertChar('í')">í</button>
+    <button type="button" onclick="insertChar('ó')">ó</button>
+    <button type="button" onclick="insertChar('ú')">ú</button>
+    <button type="button" onclick="insertChar('ñ')">ñ</button>
+    <button type="button" onclick="insertChar('ü')">ü</button>
+  </div>
+  <div class="input-row">
+    <input type="text" id="answerInput" placeholder="Type conjugation..." autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button id="submitBtn" onclick="checkAnswer()">Check</button>
+  </div>
+  <p class="hint">Press Enter to submit</p>
+</div>
+
+<button class="next-btn" id="nextBtn" style="display:none" onclick="nextCard()">Next Card &rarr;</button>
+
+<div class="progress-bar">
+  <div class="progress-fill" id="progressFill" style="width:0%"></div>
+</div>
+
+<script>
+const VERBS = [
+  {
+    infinitive: "ser", english: "to be (permanent)",
+    presente: ["soy","eres","es","somos","sois","son"],
+    "pretérito": ["fui","fuiste","fue","fuimos","fuisteis","fueron"],
+    imperfecto: ["era","eras","era","éramos","erais","eran"],
+    futuro: ["seré","serás","será","seremos","seréis","serán"],
+    condicional: ["sería","serías","sería","seríamos","seríais","serían"],
+    subjuntivo: ["sea","seas","sea","seamos","seáis","sean"]
+  },
+  {
+    infinitive: "estar", english: "to be (state/location)",
+    presente: ["estoy","estás","está","estamos","estáis","están"],
+    "pretérito": ["estuve","estuviste","estuvo","estuvimos","estuvisteis","estuvieron"],
+    imperfecto: ["estaba","estabas","estaba","estábamos","estabais","estaban"],
+    futuro: ["estaré","estarás","estará","estaremos","estaréis","estarán"],
+    condicional: ["estaría","estarías","estaría","estaríamos","estaríais","estarían"],
+    subjuntivo: ["esté","estés","esté","estemos","estéis","estén"]
+  },
+  {
+    infinitive: "tener", english: "to have",
+    presente: ["tengo","tienes","tiene","tenemos","tenéis","tienen"],
+    "pretérito": ["tuve","tuviste","tuvo","tuvimos","tuvisteis","tuvieron"],
+    imperfecto: ["tenía","tenías","tenía","teníamos","teníais","tenían"],
+    futuro: ["tendré","tendrás","tendrá","tendremos","tendréis","tendrán"],
+    condicional: ["tendría","tendrías","tendría","tendríamos","tendríais","tendrían"],
+    subjuntivo: ["tenga","tengas","tenga","tengamos","tengáis","tengan"]
+  },
+  {
+    infinitive: "hacer", english: "to do / to make",
+    presente: ["hago","haces","hace","hacemos","hacéis","hacen"],
+    "pretérito": ["hice","hiciste","hizo","hicimos","hicisteis","hicieron"],
+    imperfecto: ["hacía","hacías","hacía","hacíamos","hacíais","hacían"],
+    futuro: ["haré","harás","hará","haremos","haréis","harán"],
+    condicional: ["haría","harías","haría","haríamos","haríais","harían"],
+    subjuntivo: ["haga","hagas","haga","hagamos","hagáis","hagan"]
+  },
+  {
+    infinitive: "ir", english: "to go",
+    presente: ["voy","vas","va","vamos","vais","van"],
+    "pretérito": ["fui","fuiste","fue","fuimos","fuisteis","fueron"],
+    imperfecto: ["iba","ibas","iba","íbamos","ibais","iban"],
+    futuro: ["iré","irás","irá","iremos","iréis","irán"],
+    condicional: ["iría","irías","iría","iríamos","iríais","irían"],
+    subjuntivo: ["vaya","vayas","vaya","vayamos","vayáis","vayan"]
+  },
+  {
+    infinitive: "poder", english: "to be able to / can",
+    presente: ["puedo","puedes","puede","podemos","podéis","pueden"],
+    "pretérito": ["pude","pudiste","pudo","pudimos","pudisteis","pudieron"],
+    imperfecto: ["podía","podías","podía","podíamos","podíais","podían"],
+    futuro: ["podré","podrás","podrá","podremos","podréis","podrán"],
+    condicional: ["podría","podrías","podría","podríamos","podríais","podrían"],
+    subjuntivo: ["pueda","puedas","pueda","podamos","podáis","puedan"]
+  },
+  {
+    infinitive: "querer", english: "to want / to love",
+    presente: ["quiero","quieres","quiere","queremos","queréis","quieren"],
+    "pretérito": ["quise","quisiste","quiso","quisimos","quisisteis","quisieron"],
+    imperfecto: ["quería","querías","quería","queríamos","queríais","querían"],
+    futuro: ["querré","querrás","querrá","querremos","querréis","querrán"],
+    condicional: ["querría","querrías","querría","querríamos","querríais","querrían"],
+    subjuntivo: ["quiera","quieras","quiera","queramos","queráis","quieran"]
+  },
+  {
+    infinitive: "decir", english: "to say / to tell",
+    presente: ["digo","dices","dice","decimos","decís","dicen"],
+    "pretérito": ["dije","dijiste","dijo","dijimos","dijisteis","dijeron"],
+    imperfecto: ["decía","decías","decía","decíamos","decíais","decían"],
+    futuro: ["diré","dirás","dirá","diremos","diréis","dirán"],
+    condicional: ["diría","dirías","diría","diríamos","diríais","dirían"],
+    subjuntivo: ["diga","digas","diga","digamos","digáis","digan"]
+  },
+  {
+    infinitive: "saber", english: "to know (facts)",
+    presente: ["sé","sabes","sabe","sabemos","sabéis","saben"],
+    "pretérito": ["supe","supiste","supo","supimos","supisteis","supieron"],
+    imperfecto: ["sabía","sabías","sabía","sabíamos","sabíais","sabían"],
+    futuro: ["sabré","sabrás","sabrá","sabremos","sabréis","sabrán"],
+    condicional: ["sabría","sabrías","sabría","sabríamos","sabríais","sabrían"],
+    subjuntivo: ["sepa","sepas","sepa","sepamos","sepáis","sepan"]
+  },
+  {
+    infinitive: "dar", english: "to give",
+    presente: ["doy","das","da","damos","dais","dan"],
+    "pretérito": ["di","diste","dio","dimos","disteis","dieron"],
+    imperfecto: ["daba","dabas","daba","dábamos","dabais","daban"],
+    futuro: ["daré","darás","dará","daremos","daréis","darán"],
+    condicional: ["daría","darías","daría","daríamos","daríais","darían"],
+    subjuntivo: ["dé","des","dé","demos","deis","den"]
+  },
+  {
+    infinitive: "venir", english: "to come",
+    presente: ["vengo","vienes","viene","venimos","venís","vienen"],
+    "pretérito": ["vine","viniste","vino","vinimos","vinisteis","vinieron"],
+    imperfecto: ["venía","venías","venía","veníamos","veníais","venían"],
+    futuro: ["vendré","vendrás","vendrá","vendremos","vendréis","vendrán"],
+    condicional: ["vendría","vendrías","vendría","vendríamos","vendríais","vendrían"],
+    subjuntivo: ["venga","vengas","venga","vengamos","vengáis","vengan"]
+  },
+  {
+    infinitive: "poner", english: "to put / to place",
+    presente: ["pongo","pones","pone","ponemos","ponéis","ponen"],
+    "pretérito": ["puse","pusiste","puso","pusimos","pusisteis","pusieron"],
+    imperfecto: ["ponía","ponías","ponía","poníamos","poníais","ponían"],
+    futuro: ["pondré","pondrás","pondrá","pondremos","pondréis","pondrán"],
+    condicional: ["pondría","pondrías","pondría","pondríamos","pondríais","pondrían"],
+    subjuntivo: ["ponga","pongas","ponga","pongamos","pongáis","pongan"]
+  },
+  {
+    infinitive: "salir", english: "to leave / to go out",
+    presente: ["salgo","sales","sale","salimos","salís","salen"],
+    "pretérito": ["salí","saliste","salió","salimos","salisteis","salieron"],
+    imperfecto: ["salía","salías","salía","salíamos","salíais","salían"],
+    futuro: ["saldré","saldrás","saldrá","saldremos","saldréis","saldrán"],
+    condicional: ["saldría","saldrías","saldría","saldríamos","saldríais","saldrían"],
+    subjuntivo: ["salga","salgas","salga","salgamos","salgáis","salgan"]
+  },
+  {
+    infinitive: "conocer", english: "to know (people/places)",
+    presente: ["conozco","conoces","conoce","conocemos","conocéis","conocen"],
+    "pretérito": ["conocí","conociste","conoció","conocimos","conocisteis","conocieron"],
+    imperfecto: ["conocía","conocías","conocía","conocíamos","conocíais","conocían"],
+    futuro: ["conoceré","conocerás","conocerá","conoceremos","conoceréis","conocerán"],
+    condicional: ["conocería","conocerías","conocería","conoceríamos","conoceríais","conocerían"],
+    subjuntivo: ["conozca","conozcas","conozca","conozcamos","conozcáis","conozcan"]
+  },
+  {
+    infinitive: "hablar", english: "to speak / to talk",
+    presente: ["hablo","hablas","habla","hablamos","habláis","hablan"],
+    "pretérito": ["hablé","hablaste","habló","hablamos","hablasteis","hablaron"],
+    imperfecto: ["hablaba","hablabas","hablaba","hablábamos","hablabais","hablaban"],
+    futuro: ["hablaré","hablarás","hablará","hablaremos","hablaréis","hablarán"],
+    condicional: ["hablaría","hablarías","hablaría","hablaríamos","hablaríais","hablarían"],
+    subjuntivo: ["hable","hables","hable","hablemos","habléis","hablen"]
+  },
+  {
+    infinitive: "comer", english: "to eat",
+    presente: ["como","comes","come","comemos","coméis","comen"],
+    "pretérito": ["comí","comiste","comió","comimos","comisteis","comieron"],
+    imperfecto: ["comía","comías","comía","comíamos","comíais","comían"],
+    futuro: ["comeré","comerás","comerá","comeremos","comeréis","comerán"],
+    condicional: ["comería","comerías","comería","comeríamos","comeríais","comerían"],
+    subjuntivo: ["coma","comas","coma","comamos","comáis","coman"]
+  },
+  {
+    infinitive: "vivir", english: "to live",
+    presente: ["vivo","vives","vive","vivimos","vivís","viven"],
+    "pretérito": ["viví","viviste","vivió","vivimos","vivisteis","vivieron"],
+    imperfecto: ["vivía","vivías","vivía","vivíamos","vivíais","vivían"],
+    futuro: ["viviré","vivirás","vivirá","viviremos","viviréis","vivirán"],
+    condicional: ["viviría","vivirías","viviría","viviríamos","viviríais","vivirían"],
+    subjuntivo: ["viva","vivas","viva","vivamos","viváis","vivan"]
+  },
+  {
+    infinitive: "escribir", english: "to write",
+    presente: ["escribo","escribes","escribe","escribimos","escribís","escriben"],
+    "pretérito": ["escribí","escribiste","escribió","escribimos","escribisteis","escribieron"],
+    imperfecto: ["escribía","escribías","escribía","escribíamos","escribíais","escribían"],
+    futuro: ["escribiré","escribirás","escribirá","escribiremos","escribiréis","escribirán"],
+    condicional: ["escribiría","escribirías","escribiría","escribiríamos","escribiríais","escribirían"],
+    subjuntivo: ["escriba","escribas","escriba","escribamos","escribáis","escriban"]
+  },
+  {
+    infinitive: "leer", english: "to read",
+    presente: ["leo","lees","lee","leemos","leéis","leen"],
+    "pretérito": ["leí","leíste","leyó","leímos","leísteis","leyeron"],
+    imperfecto: ["leía","leías","leía","leíamos","leíais","leían"],
+    futuro: ["leeré","leerás","leerá","leeremos","leeréis","leerán"],
+    condicional: ["leería","leerías","leería","leeríamos","leeríais","leerían"],
+    subjuntivo: ["lea","leas","lea","leamos","leáis","lean"]
+  },
+  {
+    infinitive: "dormir", english: "to sleep",
+    presente: ["duermo","duermes","duerme","dormimos","dormís","duermen"],
+    "pretérito": ["dormí","dormiste","durmió","dormimos","dormisteis","durmieron"],
+    imperfecto: ["dormía","dormías","dormía","dormíamos","dormíais","dormían"],
+    futuro: ["dormiré","dormirás","dormirá","dormiremos","dormiréis","dormirán"],
+    condicional: ["dormiría","dormirías","dormiría","dormiríamos","dormiríais","dormirían"],
+    subjuntivo: ["duerma","duermas","duerma","durmamos","durmáis","duerman"]
+  }
+];
+
+const PRONOUNS = ["yo", "tú", "él/ella/Ud.", "nosotros", "vosotros", "ellos/ellas/Uds."];
+const TENSES = ["presente", "pretérito", "imperfecto", "futuro", "condicional", "subjuntivo"];
+const TENSE_LABELS = {
+  presente: "Presente",
+  "pretérito": "Pretérito",
+  imperfecto: "Imperfecto",
+  futuro: "Futuro",
+  condicional: "Condicional",
+  subjuntivo: "Subjuntivo Presente"
+};
+
+let correct = 0, wrong = 0, streak = 0, bestStreak = 0, total = 0;
+let currentVerb, currentTense, currentPronounIdx, currentAnswer;
+let answered = false;
+let history = [];
+
+// Populate verb filter
+const verbSelect = document.getElementById('verbFilter');
+VERBS.forEach(v => {
+  const opt = document.createElement('option');
+  opt.value = v.infinitive;
+  opt.textContent = v.infinitive;
+  verbSelect.appendChild(opt);
+});
+
+function getFilteredVerbs() {
+  const v = verbSelect.value;
+  return v === 'all' ? VERBS : VERBS.filter(x => x.infinitive === v);
+}
+
+function getFilteredTenses() {
+  const t = document.getElementById('tenseFilter').value;
+  return t === 'all' ? TENSES : [t];
+}
+
+function pickQuestion() {
+  const verbs = getFilteredVerbs();
+  const tenses = getFilteredTenses();
+  const verb = verbs[Math.floor(Math.random() * verbs.length)];
+  const tense = tenses[Math.floor(Math.random() * tenses.length)];
+  const pi = Math.floor(Math.random() * 6);
+  return { verb, tense, pronounIdx: pi, answer: verb[tense][pi] };
+}
+
+function showCard() {
+  const q = pickQuestion();
+  currentVerb = q.verb;
+  currentTense = q.tense;
+  currentPronounIdx = q.pronounIdx;
+  currentAnswer = q.answer;
+  answered = false;
+
+  document.getElementById('card').classList.remove('flipped');
+  document.getElementById('verbInf').textContent = currentVerb.infinitive;
+  document.getElementById('verbEng').textContent = currentVerb.english;
+  document.getElementById('tenseName').textContent = TENSE_LABELS[currentTense];
+  document.getElementById('pronounName').textContent = PRONOUNS[currentPronounIdx];
+
+  const input = document.getElementById('answerInput');
+  input.value = '';
+  input.className = '';
+  input.disabled = false;
+  document.getElementById('inputArea').style.display = 'flex';
+  document.getElementById('nextBtn').style.display = 'none';
+
+  setTimeout(() => input.focus(), 100);
+}
+
+function checkAnswer() {
+  if (answered) return;
+  const input = document.getElementById('answerInput');
+  const guess = input.value.trim().toLowerCase();
+  if (!guess) return;
+
+  answered = true;
+  total++;
+  const isCorrect = guess === currentAnswer.toLowerCase();
+
+  if (isCorrect) {
+    correct++;
+    streak++;
+    if (streak > bestStreak) bestStreak = streak;
+    input.classList.add('correct-input');
+  } else {
+    wrong++;
+    streak = 0;
+    input.classList.add('wrong-input');
+  }
+
+  history.push({ verb: currentVerb.infinitive, tense: currentTense, pronoun: PRONOUNS[currentPronounIdx], answer: currentAnswer, guess, correct: isCorrect });
+
+  document.getElementById('correctCount').textContent = correct;
+  document.getElementById('wrongCount').textContent = wrong;
+  document.getElementById('streakCount').textContent = streak;
+
+  // Build full conjugation for back of card
+  const fullConj = PRONOUNS.map((p, i) => {
+    const form = currentVerb[currentTense][i];
+    const highlight = i === currentPronounIdx;
+    return `${p} → ${form}${highlight ? (isCorrect ? ' ✓' : ' ←') : ''}`;
+  }).join('\n');
+
+  document.getElementById('resultIcon').textContent = isCorrect ? '✓' : '✗';
+  document.getElementById('resultIcon').style.color = isCorrect ? '#4ecca3' : '#e94560';
+  document.getElementById('answerDisplay').textContent = currentAnswer;
+  document.getElementById('answerDisplay').style.color = isCorrect ? '#4ecca3' : '#e94560';
+  document.getElementById('answerFull').textContent = isCorrect ? `${PRONOUNS[currentPronounIdx]} ${currentAnswer}` : `You said: ${guess}`;
+
+  input.disabled = true;
+  document.getElementById('card').classList.add('flipped');
+  document.getElementById('nextBtn').style.display = 'block';
+
+  const pct = total > 0 ? (correct / total) * 100 : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+function nextCard() {
+  showCard();
+}
+
+function insertChar(ch) {
+  const input = document.getElementById('answerInput');
+  if (input.disabled) return;
+  const start = input.selectionStart;
+  const end = input.selectionEnd;
+  input.value = input.value.substring(0, start) + ch + input.value.substring(end);
+  input.selectionStart = input.selectionEnd = start + 1;
+  input.focus();
+}
+
+document.getElementById('answerInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (answered) {
+      nextCard();
+    } else {
+      checkAnswer();
+    }
+  }
+});
+
+// Reset on filter change
+document.getElementById('tenseFilter').addEventListener('change', () => { if (!answered) showCard(); });
+document.getElementById('verbFilter').addEventListener('change', () => { if (!answered) showCard(); });
+
+showCard();
+</script>
+</body>
+</html>
